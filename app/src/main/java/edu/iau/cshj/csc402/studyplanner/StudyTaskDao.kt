@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface StudyTaskDao {
 
+    @Query("SELECT COUNT(*) FROM study_tasks WHERE is_done = 0")
+    suspend fun countUnfinished(): Int
+
     @Query("SELECT * FROM study_tasks ORDER BY id")
     fun getAllTasks(): Flow<List<StudyTask>>
 

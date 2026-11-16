@@ -1,6 +1,5 @@
 package edu.iau.cshj.csc402.studyplanner
 
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,11 +9,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -38,14 +39,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun TodayRoute(viewModel: TodayViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isFocusMode = rememberAirplaneModeOn()
 
     TodayScreen(
         uiState = uiState,
+        isFocusMode = isFocusMode,
         onAddTask = { title -> viewModel.onAddTask(title) },
         onTaskCheckedChange = { task, done ->
             viewModel.onTaskCheckedChange(task, done)
         },
         onDeleteTask = { task -> viewModel.onDeleteTask(task) },
+        onRemindMe = { viewModel.onRemindMe() },
         onMessageShown = { viewModel.onMessageShown() }
     )
 }
@@ -53,13 +57,17 @@ fun TodayRoute(viewModel: TodayViewModel = viewModel()) {
 @Composable
 fun TodayScreen(
     uiState: TodayUiState,
+    isFocusMode: Boolean,
     onAddTask: (String) -> Unit,
     onTaskCheckedChange: (StudyTask, Boolean) -> Unit,
     onDeleteTask: (StudyTask) -> Unit,
+    onRemindMe: () -> Unit,
     onMessageShown: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    AskNotificationPermission()
 
     LaunchedEffect(uiState.message) {
         val message = uiState.message
@@ -83,11 +91,27 @@ fun TodayScreen(
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineMedium
                 )
+                OutlinedButton(onClick = onRemindMe) {
+                    Text("Remind me")
+                }
                 TextButton(onClick = {
                     scope.launch {
                         snackbarHostState.showSnackbar("Tick a task when you finish it")
                     }
                 }) { Text("Help") }
+            }
+
+            if (isFocusMode) {
+                Card(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        "Focus mode — airplane mode is on",
+                        Modifier.padding(12.dp)
+                    )
+                }
             }
 
             // حقل إدخال المهمة الجديدة وزر Add
